@@ -1,21 +1,20 @@
 import express, { Response, Request } from 'express'
 import { prisma } from '../utils/db'
 import { validateInput } from '../utils/middleware'
-import { CreateStationSchema } from '../utils/schemas'
+import { CreateStationSchema, UpdateStationSchema } from '../utils/schemas'
+import { AppError } from '../utils/middleware'
 import { z } from 'zod'
 
-const _stationIdSchema = z.object({
+const stationIdSchema = z.object({
     id: z.coerce.number().int().positive(),
-})
-
-const _stationNameSchema = z.object({
-    name: z.string().min(1),
 })
 
 export const stationsRouter = express.Router()
 
 stationsRouter.get('/', async (_req: Request, res: Response) => {
-    const stations = await prisma.station.findMany()
+    const stations = await prisma.station.findMany({
+        include: { shifts: true },
+    })
 
     res.json(stations)
 })
@@ -26,37 +25,45 @@ stationsRouter.post('/', validateInput(CreateStationSchema), async (req: Request
     res.status(201).json(station)
 })
 
-// US-3: Delete station by id
-// stationsRouter.delete('/:id', async (req: Request, res: Response) => {
-//     // TODO: Implement (US-3)
-//     // - Validate id from params
-//     // - Delete station by id
-//     // - Prisma onDelete: Restrict on Shift→Station means deleting a station
-//     //   with existing shifts will fail (P2003) — client should reassign shifts first
-//     // - Return 204, or 404 if not found
-// })
-//
-// // US-17: Update station
-// stationsRouter.patch('/:name', async (req: Request, res: Response) => {
-//     // TODO: Implement (US-17)
-//     // - Validate name from params
-//     // - Validate request body with UpdateStationSchema (name: z.string().min(1))
-//     // - Find station by name, return 404 if not found
-//     // - Update station name (Prisma handles cascade on FK)
-//     // - Return 200 with updated station
-// })
+stationsRouter.patch('/:id', async (req: Request, res: Response) => {
+    const parsed = stationIdSchema.safeParse(req.params)
+    if (!parsed.success) {
+        return res.status(400).json({ error: z.treeifyError(parsed.error) })
+    }
 
-stationsRouter.post('/', validateInput(CreateStationSchema), async (req: Request, res: Response) => {
-    const { name } = req.body
-    const station = await prisma.station.create({ data: { name } })
-    res.status(201).json(station)
+    const { id } = parsed.data
+    const parsedBody = UpdateStationSchema.safeParse(req.body)
+    if (!parsedBody.success) {
+        return res.status(400).json({ error: z.treeifyError(parsedBody.error) })
+    }
+
+    const existing = await prisma.station.findUnique({ where: { id } })
+    if (!existing) {
+        throw new AppError(404, 'station not found')
+    }
+
+    const updated = await prisma.station.update({
+        where: { id },
+        data: { name: parsedBody.data.name },
+    })
+
+    res.json(updated)
 })
 
-stationsRouter.delete('/:name', async (req: Request, res: Response) => {
-    const name = req.params.name as string
+stationsRouter.delete('/:id', async (req: Request, res: Response) => {
+    const parsed = stationIdSchema.safeParse(req.params)
+    if (!parsed.success) {
+        return res.status(400).json({ error: z.treeifyError(parsed.error) })
+    }
 
-    await prisma.station.deleteMany({ where: { name } })
+    const { id } = parsed.data
+
+    const station = await prisma.station.findUnique({ where: { id } })
+    if (!station) {
+        throw new AppError(404, 'station not found')
+    }
+
+    await prisma.station.delete({ where: { id } })
 
     res.status(204).end()
-
 })

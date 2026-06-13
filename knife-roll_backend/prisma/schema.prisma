@@ -32,9 +32,8 @@ model User {
   mustChangePassword Boolean @default(true) @map("must_change_password")
   admin Boolean @default(false)
   schedules Schedule[]
-  scheduledHours Int @default(0) @map("scheduled_hours")
   shifts Shift[]
-  basePayRate Decimal @default(0) @map("base_pay_rate")
+  basePayRate Decimal? @map("base_pay_rate")
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("users")
@@ -60,10 +59,11 @@ model Shift {
   shiftTime ShiftTime @map("shift_time")
   date DateTime
   scheduleId Int @map("schedule_id")
-  userId Int? @map("user_id") 
+  userId Int? @map("user_id")
   stationName String @map("station")
   status ShiftStatus @default(available)
-  incentive Decimal? @default(0)
+  incentive Decimal? @map("incentive")
+  pendingType String? @map("pending_type")
 
   schedule Schedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)

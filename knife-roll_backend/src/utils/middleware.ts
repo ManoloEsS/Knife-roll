@@ -86,3 +86,10 @@ export const userExtractor = (req: Request, _res: Response, next: NextFunction) 
 
     next()
 }
+
+export const adminOnly = (req: Request, _res: Response, next: NextFunction) => {
+    if (!req.user?.admin) {
+        throw new AppError(403, 'Admin access required')
+    }
+    next()
+}

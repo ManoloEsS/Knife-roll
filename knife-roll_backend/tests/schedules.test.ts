@@ -150,15 +150,31 @@ describe('/api/schedules', () => {
     })
 
     it('rejects non-integer createdBy /POST', async () => {
+        const response = await api
+            .post('/api/schedules')
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+                startDate: '2026-05-05',
+                endDate: '2026-05-11',
+                createdBy: 'not-a-number',
+            })
+            .expect(400)
+
+        expect(response.body.error).toBeDefined()
     })
 
     it('accepts startDate equal to endDate /POST', async () => {
-    })
+        const response = await api
+            .post('/api/schedules')
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+                startDate: '2026-05-05',
+                endDate: '2026-05-05',
+                createdBy: userId,
+            })
+            .expect(201)
 
-    it('rejects non-integer createdBy /POST', async () => {
-    })
-
-    it('accepts startDate equal to endDate /POST', async () => {
+        expect(response.body).toHaveProperty('id')
     })
 
     it('retrieve valid schedule list /GET', async () => {
@@ -192,9 +208,35 @@ describe('/api/schedules', () => {
     })
 
     it('deletes an existing schedule /DELETE', async () => {
+        const createRes = await api
+            .post('/api/schedules')
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+                startDate: '2026-05-05',
+                endDate: '2026-05-11',
+                createdBy: userId,
+            })
+            .expect(201)
+
+        await api
+            .delete(`/api/schedules/${createRes.body.id}`)
+            .set('Authorization', `Bearer ${token}`)
+            .query({ confirm: 'true' })
+            .expect(204)
+
+        const getRes = await api
+            .get('/api/schedules')
+            .set('Authorization', `Bearer ${token}`)
+            .expect(200)
+
+        expect(getRes.body).toHaveLength(0)
     })
 
     it('returns 404 when deleting non-existent schedule /DELETE', async () => {
+        await api
+            .delete('/api/schedules/999')
+            .set('Authorization', `Bearer ${token}`)
+            .expect(404)
     })
 
     it('returns searched for schedule /GET', async () => {
@@ -248,14 +290,45 @@ describe('/api/schedules', () => {
 
     })
 
-    // US-9: Get single schedule
     it('gets a single schedule by id /GET', async () => {
-        // TODO: Implement (US-9)
+        const createRes = await api
+            .post('/api/schedules')
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+                startDate: '2026-05-05',
+                endDate: '2026-05-11',
+                createdBy: userId,
+            })
+            .expect(201)
+
+        const getRes = await api
+            .get(`/api/schedules/${createRes.body.id}`)
+            .set('Authorization', `Bearer ${token}`)
+            .expect(200)
+
+        expect(getRes.body).toMatchObject(createRes.body)
+        expect(getRes.body.shifts).toBeDefined()
     })
 
-    // US-16: Update schedule
     it('updates a schedule /PATCH', async () => {
-        // TODO: Implement (US-16)
+        const createRes = await api
+            .post('/api/schedules')
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+                startDate: '2026-05-05',
+                endDate: '2026-05-11',
+                createdBy: userId,
+            })
+            .expect(201)
+
+        const patchRes = await api
+            .patch(`/api/schedules/${createRes.body.id}`)
+            .set('Authorization', `Bearer ${token}`)
+            .send({ endDate: '2026-05-12' })
+            .expect(200)
+
+        expect(patchRes.body.endDate).toBeDefined()
+        expect(new Date(patchRes.body.endDate).getDate()).toBe(12)
     })
 
 })

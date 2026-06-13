@@ -1,0 +1,18 @@
+{
+  "permissions": [
+    {
+      "action": "read",
+      "path": "*"
+    },
+    {
+      "action": "write",
+      "path": "*"
+    },
+    {
+      "action": "execute",
+      "path": "*"
+    }
+  ],
+  "allowCommands": true,
+  "allowGit": true
+}

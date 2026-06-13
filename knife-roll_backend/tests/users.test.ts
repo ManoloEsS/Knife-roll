@@ -52,8 +52,8 @@ describe('/api/users', () => {
             .set('Authorization', `Bearer ${token}`)
             .expect(200)
 
-        const { id: userId, email, name, admin } = response.body
-        expect(userResponse.body).toEqual({ id: userId, email, name, admin })
+        const { id: userId, email, name, admin, basePayRate } = response.body
+        expect(userResponse.body).toEqual({ id: userId, email, name, admin, basePayRate })
         expect(userResponse.body.password).toBeUndefined()
     })
 
@@ -86,21 +86,63 @@ describe('/api/users', () => {
         expect(users.body).toHaveLength(3)
         expect(users.body[0].password).toBeUndefined()
 
-        const { id: idFirst, name: nameFirst, email: emailFirst, admin: adminFirst } = firstResponse.body
-        expect(users.body).toContainEqual({ id: idFirst, name: nameFirst, email: emailFirst, admin: adminFirst })
-        const { id: idSecond, name: nameSecond, email: emailSecond, admin: adminSecond } = secondResponse.body
-        expect(users.body).toContainEqual({ id: idSecond, name: nameSecond, email: emailSecond, admin: adminSecond })
+        const { id: idFirst, name: nameFirst, email: emailFirst, admin: adminFirst, basePayRate: basePayRateFirst } = firstResponse.body
+        expect(users.body).toContainEqual({ id: idFirst, name: nameFirst, email: emailFirst, admin: adminFirst, basePayRate: basePayRateFirst })
+        const { id: idSecond, name: nameSecond, email: emailSecond, admin: adminSecond, basePayRate: basePayRateSecond } = secondResponse.body
+        expect(users.body).toContainEqual({ id: idSecond, name: nameSecond, email: emailSecond, admin: adminSecond, basePayRate: basePayRateSecond })
 
     })
 
-    // US-6: Change password
     it('changes password /POST', async () => {
-        // TODO: Implement (US-6)
+        const userRes = await api
+            .post('/api/users')
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+                email: 'cook@test.com',
+                name: 'Cook',
+                admin: false,
+            })
+            .expect(201)
+
+        const loginRes = await api
+            .post('/api/auth/login')
+            .send({
+                email: 'cook@test.com',
+                password: process.env.DEFAULT_PASSWORD!,
+            })
+            .expect(200)
+
+        const userToken = loginRes.body.token
+
+        await api
+            .post(`/api/users/${userRes.body.id}/password`)
+            .set('Authorization', `Bearer ${userToken}`)
+            .send({
+                currentPassword: process.env.DEFAULT_PASSWORD!,
+                newPassword: 'newpassword123',
+            })
+            .expect(204)
     })
 
-    // US-12: Update employee info
     it('updates employee info /PATCH', async () => {
-        // TODO: Implement (US-12)
+        const userRes = await api
+            .post('/api/users')
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+                email: 'cook@test.com',
+                name: 'Cook',
+                admin: false,
+            })
+            .expect(201)
+
+        const patchRes = await api
+            .patch(`/api/users/${userRes.body.id}`)
+            .set('Authorization', `Bearer ${token}`)
+            .send({ name: 'New Name' })
+            .expect(200)
+
+        expect(patchRes.body.name).toBe('New Name')
+        expect(patchRes.body.password).toBeUndefined()
     })
 
 })

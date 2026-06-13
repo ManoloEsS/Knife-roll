@@ -61,47 +61,32 @@ describe('/api/stations', () => {
         expect(response.body).toMatchObject([])
     })
 
-    // it('deletes an existing station', async () => {
-    //     await api
-    //         .post('/api/stations')
-    //         .set('Authorization', `Bearer ${token}`)
-    //         .send({
-    //             name: 'grill'
-    //         })
-    //         .expect(201)
-    //
-    //     await api
-    //         .delete('/api/stations/grill')
-    //         .expect(204)
-    //
-    //     const validate = await api
-    //         .get('/api/stations')
-    //         .expect(200)
-    //
-    //     expect(validate.body).not.toContainEqual({ name: 'grill' })
-    // })
-    //
-    // it('returns 204 when deleting non existent station', async () => {
-    //     await api
-    //         .delete('/api/stations/grill')
-    //         .expect(204)
-    //
-    //     const validate = await api
-    //         .get('/api/stations')
-    //         .expect(200)
-    //
-    //     expect(validate.body).not.toContainEqual({ name: 'grill' })
-    //
-    // })
+    it('deletes an existing station by id', async () => {
+        const createRes = await api
+            .post('/api/stations')
+            .set('Authorization', `Bearer ${token}`)
+            .send({ name: 'grill' })
+            .expect(201)
 
-    // US-17: Update station
-    // it('updates a station /PATCH', async () => {
-    //     // TODO: Implement (US-17)
-    // })
-    //
-    // // US-3: Delete station by id
-    // it('deletes a station by id /DELETE', async () => {
-    //     // TODO: Implement (US-3)
-    // })
+        const stationId = createRes.body.id
 
+        await api
+            .delete(`/api/stations/${stationId}`)
+            .set('Authorization', `Bearer ${token}`)
+            .expect(204)
+
+        const validate = await api
+            .get('/api/stations')
+            .set('Authorization', `Bearer ${token}`)
+            .expect(200)
+
+        expect(validate.body).toHaveLength(0)
+    })
+
+    it('returns 404 when deleting non-existent station', async () => {
+        await api
+            .delete('/api/stations/999')
+            .set('Authorization', `Bearer ${token}`)
+            .expect(404)
+    })
 })

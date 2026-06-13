@@ -1,6 +1,6 @@
 import express, { Response, Request } from 'express'
 import { LoginSchema } from '../utils/schemas'
-import { validateInput } from '../utils/middleware'
+import { validateInput, tokenExtractor, userExtractor } from '../utils/middleware'
 import { prisma } from '../utils/db'
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
@@ -36,8 +36,12 @@ authRouter.post('/login', validateInput(LoginSchema), async (req: Request, res: 
         expiresIn: '60min'
     })
 
+    const refreshToken = jwt.sign(payload, config.JWT_SECRET!, {
+        expiresIn: '7d'
+    })
+
     res.json({
-        token, mustChangePassword: user.mustChangePassword, user: {
+        token, refreshToken, mustChangePassword: user.mustChangePassword, user: {
             id: user.id,
             email: user.email,
             name: user.name,
@@ -45,19 +49,17 @@ authRouter.post('/login', validateInput(LoginSchema), async (req: Request, res: 
         }
     })
 })
-//
-// // US-19: Logout (nice to have)
-// authRouter.post('/logout', async (req: Request, res: Response) => {
-//     // TODO: Implement logout
-//     // - Invalidate token (if using blocklist)
-//     // - Return 204
-// })
-//
-// // US-19: Refresh token (nice to have)
-// authRouter.post('/refresh', async (req: Request, res: Response) => {
-//     // TODO: Implement refresh
-//     // - Validate refresh token
-//     // - Issue new access token + refresh token
-//     // - Invalidate old refresh token
-//     // - Return { token, refreshToken }
-// })
+
+authRouter.post('/refresh', tokenExtractor, userExtractor, async (req: Request, res: Response) => {
+    const payload = { id: req.user!.id, email: req.user!.email, admin: req.user!.admin }
+
+    const token = jwt.sign(payload, config.JWT_SECRET!, {
+        expiresIn: '60min'
+    })
+
+    const refreshToken = jwt.sign(payload, config.JWT_SECRET!, {
+        expiresIn: '7d'
+    })
+
+    res.json({ token, refreshToken })
+})
