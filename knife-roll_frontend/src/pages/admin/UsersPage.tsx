@@ -1,23 +1,29 @@
 import { useState, useEffect } from 'react'
 import client from '../../api/client'
 import Layout from '../../components/Layout'
+import { SkeletonTable } from '../../components/Skeleton'
+import ErrorBoundary from '../../components/ErrorBoundary'
 
 interface User {
   id: number
   email: string
-  name: string
+  name: string | null
   admin: boolean
   basePayRate: number | null
 }
 
-export default function UsersPage() {
+function UsersPageInner() {
   const [users, setUsers] = useState<User[]>([])
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [admin, setAdmin] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    client.get('/users').then((res) => setUsers(res.data))
+    client.get('/users').then((res) => {
+      setUsers(res.data)
+      setLoading(false)
+    })
   }, [])
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -51,21 +57,33 @@ export default function UsersPage() {
         </div>
         <button type="submit" className="btn-primary">Create User</button>
       </form>
-      <table className="data-table">
-        <thead>
-          <tr><th>ID</th><th>Email</th><th>Name</th><th>Role</th></tr>
-        </thead>
-        <tbody>
-          {users.map((u) => (
-            <tr key={u.id}>
-              <td>{u.id}</td>
-              <td>{u.email}</td>
-              <td>{u.name || '-'}</td>
-              <td>{u.admin ? 'Admin' : 'Cook'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {loading ? (
+        <SkeletonTable rows={4} />
+      ) : (
+        <table className="data-table">
+          <thead>
+            <tr><th>ID</th><th>Email</th><th>Name</th><th>Role</th></tr>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id}>
+                <td>{u.id}</td>
+                <td>{u.email}</td>
+                <td>{u.name || '-'}</td>
+                <td>{u.admin ? 'Admin' : 'Cook'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </Layout>
+  )
+}
+
+export default function UsersPage() {
+  return (
+    <ErrorBoundary>
+      <UsersPageInner />
+    </ErrorBoundary>
   )
 }

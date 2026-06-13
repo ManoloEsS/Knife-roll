@@ -2,6 +2,7 @@ import { prisma } from '../utils/db'
 import { NotFoundError, ValidationError, ForbiddenError } from '../utils/errors'
 import type { ShiftDTO } from '../utils/dto'
 import { toShiftDTO } from '../utils/dto'
+import { emitShiftUpdate } from '../utils/ws'
 
 export const shiftService = {
     async update(id: number, data: { userId?: number | null; status?: 'available' | 'assigned' | 'pending'; incentive?: number | null }): Promise<ShiftDTO> {
@@ -14,6 +15,7 @@ export const shiftService = {
         if (data.incentive !== undefined) updateData.incentive = data.incentive
 
         const updated = await prisma.shift.update({ where: { id }, data: updateData })
+        emitShiftUpdate('shift:updated', { id, ...data })
         return toShiftDTO(updated)
     },
 
@@ -65,7 +67,7 @@ export const shiftService = {
         const totalHours = assignedShifts.length * SHIFT_HOURS
         const isOvertime = totalHours + SHIFT_HOURS > 40
 
-        return prisma.shift.update({
+        const updated = await prisma.shift.update({
             where: { id: shiftId },
             data: {
                 userId,
@@ -73,6 +75,8 @@ export const shiftService = {
                 pendingType: isOvertime ? 'pickup' : null,
             },
         })
+        emitShiftUpdate('shift:pickup', { id: shiftId, userId, status: updated.status })
+        return updated
     },
 
     async drop(shiftId: number, userId: number): Promise<any> {
@@ -81,9 +85,11 @@ export const shiftService = {
         if (shift.status !== 'assigned') throw new ValidationError('Shift must be assigned to drop')
         if (shift.userId !== userId) throw new ForbiddenError('Shift does not belong to you')
 
-        return prisma.shift.update({
+        const updated = await prisma.shift.update({
             where: { id: shiftId },
             data: { status: 'pending', pendingType: 'drop' },
         })
+        emitShiftUpdate('shift:drop', { id: shiftId, userId, status: 'pending' })
+        return updated
     },
 }

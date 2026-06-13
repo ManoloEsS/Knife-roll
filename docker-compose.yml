@@ -1,0 +1,53 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: kr-postgres
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: knife_roll
+    ports:
+      - '5432:5432'
+    volumes:
+      - kr_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  notifications:
+    build: ./notifications
+    container_name: kr-notifications
+    ports:
+      - '4000:4000'
+    environment:
+      PORT: '4000'
+
+  backend:
+    build: ./knife-roll_backend
+    container_name: kr-backend
+    ports:
+      - '3001:3001'
+    environment:
+      DATABASE_URL: 'postgresql://postgres:postgres@postgres:5432/knife_roll'
+      DB_SSL: 'false'
+      JWT_SECRET: 'ohbanana'
+      DEFAULT_PASSWORD: 'SharpKnife45!'
+      PORT: '3001'
+      NOTIFICATIONS_URL: 'http://notifications:4000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./knife-roll_frontend
+    container_name: kr-frontend
+    ports:
+      - '5173:80'
+    depends_on:
+      - backend
+
+volumes:
+  kr_postgres:

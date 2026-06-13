@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react'
 import client from '../../api/client'
 import Layout from '../../components/Layout'
 import ShiftCard from '../../components/ShiftCard'
+import { SkeletonCard } from '../../components/Skeleton'
+import { useSocket } from '../../hooks/useSocket'
 
 interface Shift {
   id: number
@@ -34,6 +36,15 @@ export default function CookDashboard() {
 
   useEffect(() => { fetchShifts() }, [fetchShifts])
 
+  useSocket((event, data) => {
+    const d = data as Record<string, unknown>
+    if (event === 'shift:pickup' || event === 'shift:drop' || event === 'shift:updated') {
+      setShifts((prev) =>
+        prev.map((s) => (s.id === d.id ? { ...s, ...d } as Shift : s))
+      )
+    }
+  })
+
   return (
     <Layout>
       <div className="tab-bar">
@@ -51,7 +62,9 @@ export default function CookDashboard() {
         </button>
       </div>
       {loading ? (
-        <div>Loading...</div>
+        <div className="shift-list">
+          {[1, 2, 3].map((i) => <SkeletonCard key={i} />)}
+        </div>
       ) : (
         <div className="shift-list">
           {shifts.map((shift) => (

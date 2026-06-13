@@ -1,6 +1,7 @@
 import { prisma } from '../utils/db'
 import { NotFoundError, ValidationError, ConflictError } from '../utils/errors'
 import type { ScheduleDTO } from '../utils/dto'
+import { emitShiftUpdate } from '../utils/ws'
 
 export const scheduleService = {
     async list(): Promise<ScheduleDTO[]> {
@@ -85,7 +86,7 @@ export const scheduleService = {
             throw new ValidationError('shift date must be within schedule date')
         }
 
-        return prisma.shift.create({
+        const shift = await prisma.shift.create({
             data: {
                 shiftTime: data.shiftTime,
                 date: shiftDate,
@@ -96,5 +97,7 @@ export const scheduleService = {
                 scheduleId: schedule.id,
             },
         })
+        emitShiftUpdate('shift:created', { id: shift.id, scheduleId: schedule.id })
+        return shift
     },
 }

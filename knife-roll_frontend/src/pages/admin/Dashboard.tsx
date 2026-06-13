@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import client from '../../api/client'
 import Layout from '../../components/Layout'
+import { SkeletonTable } from '../../components/Skeleton'
+import ErrorBoundary from '../../components/ErrorBoundary'
 
 interface Schedule {
   id: number
@@ -9,7 +11,7 @@ interface Schedule {
   createdBy: number
 }
 
-export default function AdminDashboard() {
+function AdminDashboardInner() {
   const [schedules, setSchedules] = useState<Schedule[]>([])
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
@@ -45,10 +47,8 @@ export default function AdminDashboard() {
     try {
       await client.delete(`/schedules/${id}?confirm=true`)
       fetchSchedules()
-    } catch { /* 409 means has shifts */ }
+    } catch { /* 409 */ }
   }
-
-  if (loading) return <Layout><div>Loading...</div></Layout>
 
   return (
     <Layout>
@@ -64,28 +64,39 @@ export default function AdminDashboard() {
         </div>
         <button type="submit" className="btn-primary">Create Schedule</button>
       </form>
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Start</th>
-            <th>End</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {schedules.map((s) => (
-            <tr key={s.id}>
-              <td>{new Date(s.startDate).toLocaleDateString()}</td>
-              <td>{new Date(s.endDate).toLocaleDateString()}</td>
-              <td>
-                <button onClick={() => handleDelete(s.id)} className="btn-danger btn-small">Delete</button>
-              </td>
+      {loading ? (
+        <SkeletonTable rows={4} />
+      ) : (
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Start</th>
+              <th>End</th>
+              <th>Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      {schedules.length === 0 && <p>No schedules yet.</p>}
+          </thead>
+          <tbody>
+            {schedules.map((s) => (
+              <tr key={s.id}>
+                <td>{new Date(s.startDate).toLocaleDateString()}</td>
+                <td>{new Date(s.endDate).toLocaleDateString()}</td>
+                <td>
+                  <button onClick={() => handleDelete(s.id)} className="btn-danger btn-small">Delete</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {!loading && schedules.length === 0 && <p>No schedules yet.</p>}
     </Layout>
+  )
+}
+
+export default function AdminDashboard() {
+  return (
+    <ErrorBoundary>
+      <AdminDashboardInner />
+    </ErrorBoundary>
   )
 }

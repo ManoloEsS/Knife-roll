@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import client from '../api/client'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-  const { login, user, loading } = useAuth()
+  const { user, loading } = useAuth()
   const navigate = useNavigate()
 
   if (user) {
@@ -18,8 +19,12 @@ export default function LoginPage() {
     e.preventDefault()
     setError('')
     try {
-      await login(email, password)
-      navigate(user?.admin ? '/admin' : '/cook', { replace: true })
+      const res = await client.post('/auth/login', { email, password })
+      const { token, user: userData } = res.data
+      localStorage.setItem('token', token)
+      localStorage.setItem('user', JSON.stringify(userData))
+      navigate(userData.admin ? '/admin' : '/cook', { replace: true })
+      window.location.reload()
     } catch {
       setError('Invalid email or password')
     }

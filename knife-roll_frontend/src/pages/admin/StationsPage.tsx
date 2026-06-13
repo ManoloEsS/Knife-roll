@@ -1,18 +1,24 @@
 import { useState, useEffect } from 'react'
 import client from '../../api/client'
 import Layout from '../../components/Layout'
+import { SkeletonTable } from '../../components/Skeleton'
+import ErrorBoundary from '../../components/ErrorBoundary'
 
 interface Station {
   id: number
   name: string
 }
 
-export default function StationsPage() {
+function StationsPageInner() {
   const [stations, setStations] = useState<Station[]>([])
   const [name, setName] = useState('')
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    client.get('/stations').then((res) => setStations(res.data))
+    client.get('/stations').then((res) => {
+      setStations(res.data)
+      setLoading(false)
+    })
   }, [])
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -30,7 +36,7 @@ export default function StationsPage() {
       await client.delete(`/stations/${id}`)
       const res = await client.get('/stations')
       setStations(res.data)
-    } catch { /* 404 or FK constraint */ }
+    } catch { /* 404 or FK */ }
   }
 
   return (
@@ -43,21 +49,33 @@ export default function StationsPage() {
         </div>
         <button type="submit" className="btn-primary">Add Station</button>
       </form>
-      <table className="data-table">
-        <thead>
-          <tr><th>ID</th><th>Name</th><th>Actions</th></tr>
-        </thead>
-        <tbody>
-          {stations.map((s) => (
-            <tr key={s.id}>
-              <td>{s.id}</td>
-              <td>{s.name}</td>
-              <td><button onClick={() => handleDelete(s.id)} className="btn-danger btn-small">Delete</button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {stations.length === 0 && <p>No stations yet.</p>}
+      {loading ? (
+        <SkeletonTable rows={3} />
+      ) : (
+        <table className="data-table">
+          <thead>
+            <tr><th>ID</th><th>Name</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {stations.map((s) => (
+              <tr key={s.id}>
+                <td>{s.id}</td>
+                <td>{s.name}</td>
+                <td><button onClick={() => handleDelete(s.id)} className="btn-danger btn-small">Delete</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {!loading && stations.length === 0 && <p>No stations yet.</p>}
     </Layout>
+  )
+}
+
+export default function StationsPage() {
+  return (
+    <ErrorBoundary>
+      <StationsPageInner />
+    </ErrorBoundary>
   )
 }
