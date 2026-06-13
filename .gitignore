@@ -22,6 +22,7 @@ build/
 # Go
 vendor/
 *.exe
+/notifications/notifications
 *.exe~
 *.dll
 *.so
