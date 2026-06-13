@@ -4,14 +4,9 @@ import { z } from 'zod'
 import jwt from 'jsonwebtoken'
 import { config } from './config'
 import { UserPayload } from '../types/express'
+import { AppError } from './errors'
 
-export class AppError extends Error {
-    statusCode: number
-    constructor(statusCode: number, message: string) {
-        super(message)
-        this.statusCode = statusCode
-    }
-}
+export { AppError }
 
 export const unknownEndpoint = (_req: Request, res: Response) => {
     res.status(404).send({ error: 'unknown endpoint' })
@@ -62,7 +57,6 @@ const getTokenFrom = (request: Request): string | null => {
 export const tokenExtractor = (req: Request, _res: Response, next: NextFunction) => {
     const token = getTokenFrom(req)
     req.token = token ?? undefined
-
     next()
 }
 
@@ -83,7 +77,6 @@ export const userExtractor = (req: Request, _res: Response, next: NextFunction) 
     }
 
     req.user = decoded
-
     next()
 }
 
@@ -91,5 +84,10 @@ export const adminOnly = (req: Request, _res: Response, next: NextFunction) => {
     if (!req.user?.admin) {
         throw new AppError(403, 'Admin access required')
     }
+    next()
+}
+
+export const correlationId = (req: Request, _res: Response, next: NextFunction) => {
+    req.id = req.headers['x-correlation-id'] as string || crypto.randomUUID()
     next()
 }
