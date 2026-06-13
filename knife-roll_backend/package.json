@@ -7,6 +7,7 @@
     "dev": "dotenv -e .env.development -- nodemon --exec tsx src/index.ts",
     "db:start": "docker start postgres18 || docker run -d --name postgres18 -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=postgres -v knife_roll_dev:/var/lib/postgresql -p 5432:5432 postgres:18",
     "db:migrate": "dotenv -e .env.development -- prisma migrate dev",
+    "db:seed": "dotenv -e .env.development -- tsx prisma/seed.ts",
     "db:deploy": "dotenv -e .env.development -- prisma migrate deploy",
     "db:deploy:prod": "dotenv -e .env -- prisma migrate deploy",
     "db:generate": "prisma generate",
