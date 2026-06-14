@@ -1,15 +1,18 @@
 import { useState, useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import Layout from '../../components/Layout'
 import { SkeletonTable } from '../../components/Skeleton'
 import ErrorBoundary from '../../components/ErrorBoundary'
-import { CreateStationSchema } from '../../lib/validation'
-import { useForm } from '../../lib/useForm'
+import { CreateStationSchema, type CreateStationInput } from '../../lib/validation'
 import { stationService, type Station } from '../../services/stationService'
 
 function StationsPageInner() {
   const [stations, setStations] = useState<Station[]>([])
-  const [name, setName] = useState('')
   const [loading, setLoading] = useState(true)
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<CreateStationInput>({
+    resolver: zodResolver(CreateStationSchema),
+  })
 
   useEffect(() => {
     stationService.list().then((data) => {
@@ -18,37 +21,30 @@ function StationsPageInner() {
     })
   }, [])
 
-  const { fieldError, submitting, handleSubmit } = useForm(CreateStationSchema, async () => {
-    await stationService.create(name)
-    setName('')
-    const data = await stationService.list()
-    setStations(data)
-  })
-
-  const onCreate = (e: React.FormEvent) => {
-    e.preventDefault()
-    handleSubmit({ name })
+  const onCreate = async (data: CreateStationInput) => {
+    await stationService.create(data.name)
+    reset()
+    const updated = await stationService.list()
+    setStations(updated)
   }
 
   const handleDelete = async (id: number) => {
     if (!confirm('Delete this station?')) return
-    try {
-      await stationService.remove(id)
-      const data = await stationService.list()
-      setStations(data)
-    } catch { /* 404 or FK */ }
+    await stationService.remove(id)
+    const data = await stationService.list()
+    setStations(data)
   }
 
   return (
     <Layout>
       <h2>Stations</h2>
-      <form onSubmit={onCreate} className="inline-form">
+      <form onSubmit={handleSubmit(onCreate)} className="inline-form">
         <div className="form-group">
           <label>Name</label>
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="grill" />
-          {fieldError('name') && <span className="field-error">{fieldError('name')}</span>}
+          <input type="text" {...register('name')} placeholder="grill" />
+          {errors.name && <span className="field-error">{errors.name.message}</span>}
         </div>
-        <button type="submit" className="btn-primary" disabled={submitting}>Add Station</button>
+        <button type="submit" className="btn-primary" disabled={isSubmitting}>Add Station</button>
       </form>
       {loading ? (
         <SkeletonTable rows={3} />

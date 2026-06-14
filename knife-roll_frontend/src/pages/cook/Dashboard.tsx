@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
+/* eslint-disable react-hooks/set-state-in-effect */
+import { useState, useEffect } from 'react'
 import Layout from '../../components/Layout'
 import ShiftCard from '../../components/ShiftCard'
 import { SkeletonCard } from '../../components/Skeleton'
@@ -11,21 +12,14 @@ export default function CookDashboard() {
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<'mine' | 'available'>('mine')
 
-  const fetchShifts = useCallback(async () => {
+  useEffect(() => {
     setLoading(true)
-    try {
-      const data = tab === 'mine'
-        ? await shiftService.listMine()
-        : await shiftService.listAvailable()
+    const promise = tab === 'mine' ? shiftService.listMine() : shiftService.listAvailable()
+    promise.then((data) => {
       setShifts(data)
-    } catch (err) {
-      console.error(err)
-    } finally {
       setLoading(false)
-    }
+    })
   }, [tab])
-
-  useEffect(() => { fetchShifts() }, [fetchShifts])
 
   useSocket((event, data) => {
     const d = data as Record<string, unknown>
@@ -36,21 +30,16 @@ export default function CookDashboard() {
     }
   })
 
+  const refresh = () => {
+    const promise = tab === 'mine' ? shiftService.listMine() : shiftService.listAvailable()
+    promise.then((data) => setShifts(data))
+  }
+
   return (
     <Layout>
       <div className="tab-bar">
-        <button
-          className={`tab ${tab === 'mine' ? 'active' : ''}`}
-          onClick={() => setTab('mine')}
-        >
-          My Shifts
-        </button>
-        <button
-          className={`tab ${tab === 'available' ? 'active' : ''}`}
-          onClick={() => setTab('available')}
-        >
-          Available Shifts
-        </button>
+        <button className={`tab ${tab === 'mine' ? 'active' : ''}`} onClick={() => setTab('mine')}>My Shifts</button>
+        <button className={`tab ${tab === 'available' ? 'active' : ''}`} onClick={() => setTab('available')}>Available Shifts</button>
       </div>
       {loading ? (
         <div className="shift-list">
@@ -59,13 +48,7 @@ export default function CookDashboard() {
       ) : (
         <div className="shift-list">
           {shifts.map((shift) => (
-            <ShiftCard
-              key={shift.id}
-              shift={shift}
-              onUpdate={fetchShifts}
-              showPick={tab === 'available'}
-              showDrop={tab === 'mine'}
-            />
+            <ShiftCard key={shift.id} shift={shift} onUpdate={refresh} showPick={tab === 'available'} showDrop={tab === 'mine'} />
           ))}
           {shifts.length === 0 && <p>No shifts found.</p>}
         </div>

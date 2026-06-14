@@ -1,28 +1,14 @@
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useAuth } from '../context/AuthContext'
-import { authService } from '../services/authService'
-import { LoginSchema } from '../lib/validation'
-import { useForm } from '../lib/useForm'
+import { LoginSchema, type LoginInput } from '../lib/validation'
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [apiError, setApiError] = useState('')
-  const { user } = useAuth()
+  const { user, login } = useAuth()
   const navigate = useNavigate()
-
-  const { fieldError, submitting, handleSubmit } = useForm(LoginSchema, async () => {
-    setApiError('')
-    try {
-      const res = await authService.login(email, password)
-      localStorage.setItem('token', res.token)
-      localStorage.setItem('user', JSON.stringify(res.user))
-      navigate(res.user.admin ? '/admin' : '/cook', { replace: true })
-      window.location.reload()
-    } catch {
-      setApiError('Invalid email or password')
-    }
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<LoginInput>({
+    resolver: zodResolver(LoginSchema),
   })
 
   if (user) {
@@ -30,9 +16,13 @@ export default function LoginPage() {
     return null
   }
 
-  const onFormSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    handleSubmit({ email, password })
+  const onSubmit = async (data: LoginInput) => {
+    try {
+      const userData = await login(data.email, data.password)
+      navigate(userData.admin ? '/admin' : '/cook', { replace: true })
+    } catch {
+      setError('root', { message: 'Invalid email or password' })
+    }
   }
 
   return (
@@ -40,31 +30,20 @@ export default function LoginPage() {
       <div className="login-card">
         <h1>Knife Roll</h1>
         <p className="login-subtitle">Shift Management</p>
-        <form onSubmit={onFormSubmit}>
+        <form onSubmit={handleSubmit(onSubmit)}>
           <div className="form-group">
             <label htmlFor="email">Email</label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoFocus
-            />
-            {fieldError('email') && <span className="field-error">{fieldError('email')}</span>}
+            <input id="email" type="email" {...register('email')} autoFocus />
+            {errors.email && <span className="field-error">{errors.email.message}</span>}
           </div>
           <div className="form-group">
             <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            {fieldError('password') && <span className="field-error">{fieldError('password')}</span>}
+            <input id="password" type="password" {...register('password')} />
+            {errors.password && <span className="field-error">{errors.password.message}</span>}
           </div>
-          {apiError && <p className="error">{apiError}</p>}
-          <button type="submit" className="btn-primary btn-full" disabled={submitting}>
-            {submitting ? 'Logging in...' : 'Login'}
+          {errors.root && <p className="error">{errors.root.message}</p>}
+          <button type="submit" className="btn-primary btn-full" disabled={isSubmitting}>
+            {isSubmitting ? 'Logging in...' : 'Login'}
           </button>
         </form>
       </div>

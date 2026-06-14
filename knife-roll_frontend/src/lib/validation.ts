@@ -8,7 +8,7 @@ export const LoginSchema = z.object({
 export const CreateUserSchema = z.object({
   email: z.string().email('Invalid email address'),
   name: z.string().optional(),
-  admin: z.boolean().default(false),
+  admin: z.boolean().optional(),
 })
 
 export const CreateStationSchema = z.object({

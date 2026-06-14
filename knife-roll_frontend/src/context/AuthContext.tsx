@@ -8,12 +8,10 @@ interface User {
   admin: boolean
 }
 
-type LoginFn = (_email: string, _password: string) => Promise<void>
-
 interface AuthContextType {
   user: User | null
   token: string | null
-  login: LoginFn
+  login: (email: string, password: string) => Promise<User>
   logout: () => void
   loading: boolean
 }
@@ -29,7 +27,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    if (token && !user) {
+    const t = localStorage.getItem('token')
+    const u = localStorage.getItem('user')
+    if (t && !u) {
       client.get('/me').then((res) => {
         setUser(res.data)
         localStorage.setItem('user', JSON.stringify(res.data))
@@ -37,17 +37,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logout()
       })
     }
-  }, [token, user])
+  }, [])
 
-  const login = async (_email: string, _password: string) => {
+  const login = async (email: string, password: string): Promise<User> => {
     setLoading(true)
     try {
-      const res = await client.post('/auth/login', { email: _email, password: _password })
+      const res = await client.post('/auth/login', { email, password })
       const { token: newToken, user: userData } = res.data
       setToken(newToken)
       setUser(userData)
       localStorage.setItem('token', newToken)
       localStorage.setItem('user', JSON.stringify(userData))
+      return userData
     } finally {
       setLoading(false)
     }

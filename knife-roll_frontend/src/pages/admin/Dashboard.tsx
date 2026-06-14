@@ -1,67 +1,56 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import Layout from '../../components/Layout'
 import { SkeletonTable } from '../../components/Skeleton'
 import ErrorBoundary from '../../components/ErrorBoundary'
-import { CreateScheduleSchema } from '../../lib/validation'
-import { useForm } from '../../lib/useForm'
+import { CreateScheduleSchema, type CreateScheduleInput } from '../../lib/validation'
 import { scheduleService, type Schedule } from '../../services/scheduleService'
 
 function AdminDashboardInner() {
   const [schedules, setSchedules] = useState<Schedule[]>([])
-  const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
   const [loading, setLoading] = useState(true)
-
-  const fetchSchedules = useCallback(async () => {
-    setLoading(true)
-    try {
-      const data = await scheduleService.list()
-      setSchedules(data)
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => { fetchSchedules() }, [fetchSchedules])
-
-  const { fieldError, submitting, handleSubmit } = useForm(CreateScheduleSchema, async () => {
-    const user = JSON.parse(localStorage.getItem('user') || '{}')
-    await scheduleService.create({ startDate, endDate, createdBy: user.id })
-    setStartDate('')
-    setEndDate('')
-    fetchSchedules()
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<CreateScheduleInput>({
+    resolver: zodResolver(CreateScheduleSchema),
   })
 
-  const onCreate = (e: React.FormEvent) => {
-    e.preventDefault()
-    handleSubmit({ startDate, endDate })
+  useEffect(() => {
+    scheduleService.list().then((data) => {
+      setSchedules(data)
+      setLoading(false)
+    })
+  }, [])
+
+  const onCreate = async (data: CreateScheduleInput) => {
+    const user = JSON.parse(localStorage.getItem('user') || '{}')
+    await scheduleService.create({ ...data, createdBy: user.id })
+    reset()
+    const updated = await scheduleService.list()
+    setSchedules(updated)
   }
 
   const handleDelete = async (id: number) => {
     if (!confirm('Delete this schedule?')) return
-    try {
-      await scheduleService.remove(id, true)
-      fetchSchedules()
-    } catch { /* 409 */ }
+    await scheduleService.remove(id, true)
+    const data = await scheduleService.list()
+    setSchedules(data)
   }
 
   return (
     <Layout>
       <h2>Schedules</h2>
-      <form onSubmit={onCreate} className="inline-form">
+      <form onSubmit={handleSubmit(onCreate)} className="inline-form">
         <div className="form-group">
           <label>Start Date</label>
-          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-          {fieldError('startDate') && <span className="field-error">{fieldError('startDate')}</span>}
+          <input type="date" {...register('startDate')} />
+          {errors.startDate && <span className="field-error">{errors.startDate.message}</span>}
         </div>
         <div className="form-group">
           <label>End Date</label>
-          <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-          {fieldError('endDate') && <span className="field-error">{fieldError('endDate')}</span>}
+          <input type="date" {...register('endDate')} />
+          {errors.endDate && <span className="field-error">{errors.endDate.message}</span>}
         </div>
-        <button type="submit" className="btn-primary" disabled={submitting}>Create Schedule</button>
+        <button type="submit" className="btn-primary" disabled={isSubmitting}>Create Schedule</button>
       </form>
       {loading ? (
         <SkeletonTable rows={4} />
