@@ -3,6 +3,8 @@ import client from '../../api/client'
 import Layout from '../../components/Layout'
 import { SkeletonTable } from '../../components/Skeleton'
 import ErrorBoundary from '../../components/ErrorBoundary'
+import { CreateUserSchema } from '../../lib/validation'
+import { useForm } from '../../lib/useForm'
 
 interface User {
   id: number
@@ -26,24 +28,28 @@ function UsersPageInner() {
     })
   }, [])
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!email.trim()) return
+  const { fieldError, submitting, handleSubmit } = useForm(CreateUserSchema, async () => {
     await client.post('/users', { email, name: name || undefined, admin })
     setEmail('')
     setName('')
     setAdmin(false)
     const res = await client.get('/users')
     setUsers(res.data)
+  })
+
+  const onCreate = (e: React.FormEvent) => {
+    e.preventDefault()
+    handleSubmit({ email, name, admin })
   }
 
   return (
     <Layout>
       <h2>Users</h2>
-      <form onSubmit={handleCreate} className="inline-form">
+      <form onSubmit={onCreate} className="inline-form">
         <div className="form-group">
           <label>Email</label>
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          {fieldError('email') && <span className="field-error">{fieldError('email')}</span>}
         </div>
         <div className="form-group">
           <label>Name</label>
@@ -55,7 +61,7 @@ function UsersPageInner() {
             Admin
           </label>
         </div>
-        <button type="submit" className="btn-primary">Create User</button>
+        <button type="submit" className="btn-primary" disabled={submitting}>Create User</button>
       </form>
       {loading ? (
         <SkeletonTable rows={4} />

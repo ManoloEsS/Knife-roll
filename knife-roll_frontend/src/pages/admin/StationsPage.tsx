@@ -3,6 +3,8 @@ import client from '../../api/client'
 import Layout from '../../components/Layout'
 import { SkeletonTable } from '../../components/Skeleton'
 import ErrorBoundary from '../../components/ErrorBoundary'
+import { CreateStationSchema } from '../../lib/validation'
+import { useForm } from '../../lib/useForm'
 
 interface Station {
   id: number
@@ -21,13 +23,16 @@ function StationsPageInner() {
     })
   }, [])
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!name.trim()) return
+  const { fieldError, submitting, handleSubmit } = useForm(CreateStationSchema, async () => {
     await client.post('/stations', { name })
     setName('')
     const res = await client.get('/stations')
     setStations(res.data)
+  })
+
+  const onCreate = (e: React.FormEvent) => {
+    e.preventDefault()
+    handleSubmit({ name })
   }
 
   const handleDelete = async (id: number) => {
@@ -42,12 +47,13 @@ function StationsPageInner() {
   return (
     <Layout>
       <h2>Stations</h2>
-      <form onSubmit={handleCreate} className="inline-form">
+      <form onSubmit={onCreate} className="inline-form">
         <div className="form-group">
           <label>Name</label>
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="grill" required />
+          <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="grill" />
+          {fieldError('name') && <span className="field-error">{fieldError('name')}</span>}
         </div>
-        <button type="submit" className="btn-primary">Add Station</button>
+        <button type="submit" className="btn-primary" disabled={submitting}>Add Station</button>
       </form>
       {loading ? (
         <SkeletonTable rows={3} />

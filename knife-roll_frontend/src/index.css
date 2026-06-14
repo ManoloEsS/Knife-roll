@@ -31,6 +31,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-
 .btn-full { width: 100%; }
 
 .error { color: #e74c3c; margin-bottom: 1rem; font-size: 0.9rem; }
+.field-error { color: #e74c3c; font-size: 0.8rem; margin-top: 0.2rem; display: block; }
 
 .inline-form { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1.5rem; background: white; padding: 1rem; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
 .inline-form .form-group { margin-bottom: 0; }
