@@ -1,15 +1,10 @@
 import { useState, useEffect } from 'react'
-import client from '../../api/client'
 import Layout from '../../components/Layout'
 import { SkeletonTable } from '../../components/Skeleton'
 import ErrorBoundary from '../../components/ErrorBoundary'
 import { CreateStationSchema } from '../../lib/validation'
 import { useForm } from '../../lib/useForm'
-
-interface Station {
-  id: number
-  name: string
-}
+import { stationService, type Station } from '../../services/stationService'
 
 function StationsPageInner() {
   const [stations, setStations] = useState<Station[]>([])
@@ -17,17 +12,17 @@ function StationsPageInner() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    client.get('/stations').then((res) => {
-      setStations(res.data)
+    stationService.list().then((data) => {
+      setStations(data)
       setLoading(false)
     })
   }, [])
 
   const { fieldError, submitting, handleSubmit } = useForm(CreateStationSchema, async () => {
-    await client.post('/stations', { name })
+    await stationService.create(name)
     setName('')
-    const res = await client.get('/stations')
-    setStations(res.data)
+    const data = await stationService.list()
+    setStations(data)
   })
 
   const onCreate = (e: React.FormEvent) => {
@@ -38,9 +33,9 @@ function StationsPageInner() {
   const handleDelete = async (id: number) => {
     if (!confirm('Delete this station?')) return
     try {
-      await client.delete(`/stations/${id}`)
-      const res = await client.get('/stations')
-      setStations(res.data)
+      await stationService.remove(id)
+      const data = await stationService.list()
+      setStations(data)
     } catch { /* 404 or FK */ }
   }
 

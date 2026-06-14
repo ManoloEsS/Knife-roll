@@ -1,18 +1,10 @@
 import { useState, useEffect } from 'react'
-import client from '../../api/client'
 import Layout from '../../components/Layout'
 import { SkeletonTable } from '../../components/Skeleton'
 import ErrorBoundary from '../../components/ErrorBoundary'
 import { CreateUserSchema } from '../../lib/validation'
 import { useForm } from '../../lib/useForm'
-
-interface User {
-  id: number
-  email: string
-  name: string | null
-  admin: boolean
-  basePayRate: number | null
-}
+import { userService, type User } from '../../services/userService'
 
 function UsersPageInner() {
   const [users, setUsers] = useState<User[]>([])
@@ -22,19 +14,19 @@ function UsersPageInner() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    client.get('/users').then((res) => {
-      setUsers(res.data)
+    userService.list().then((data) => {
+      setUsers(data)
       setLoading(false)
     })
   }, [])
 
   const { fieldError, submitting, handleSubmit } = useForm(CreateUserSchema, async () => {
-    await client.post('/users', { email, name: name || undefined, admin })
+    await userService.create({ email, name: name || undefined, admin })
     setEmail('')
     setName('')
     setAdmin(false)
-    const res = await client.get('/users')
-    setUsers(res.data)
+    const data = await userService.list()
+    setUsers(data)
   })
 
   const onCreate = (e: React.FormEvent) => {

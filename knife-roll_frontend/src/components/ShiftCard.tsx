@@ -1,17 +1,5 @@
-import client from '../api/client'
-
-interface Shift {
-  id: number
-  shiftTime: string
-  date: string
-  stationName: string
-  status: string
-  incentive: number | null
-  userId: number | null
-  pendingType: string | null
-  schedule?: { startDate: string; endDate: string }
-  station?: { name: string }
-}
+import { shiftService } from '../services/shiftService'
+import type { Shift } from '../services/scheduleService'
 
 interface Props {
   shift: Shift
@@ -23,7 +11,7 @@ interface Props {
 export default function ShiftCard({ shift, onUpdate, showPick, showDrop }: Props) {
   const handlePickup = async () => {
     try {
-      await client.post(`/me/shifts/${shift.id}/pickup`)
+      await shiftService.pickUp(shift.id)
       onUpdate()
     } catch {
       alert('Failed to pick up shift')
@@ -33,7 +21,7 @@ export default function ShiftCard({ shift, onUpdate, showPick, showDrop }: Props
   const handleDrop = async () => {
     if (!confirm('Drop this shift?')) return
     try {
-      await client.post(`/me/shifts/${shift.id}/drop`)
+      await shiftService.drop(shift.id)
       onUpdate()
     } catch {
       alert('Failed to drop shift')

@@ -1,20 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
-import client from '../../api/client'
 import Layout from '../../components/Layout'
 import ShiftCard from '../../components/ShiftCard'
 import { SkeletonCard } from '../../components/Skeleton'
 import { useSocket } from '../../hooks/useSocket'
-
-interface Shift {
-  id: number
-  shiftTime: string
-  date: string
-  stationName: string
-  status: string
-  incentive: number | null
-  userId: number | null
-  pendingType: string | null
-}
+import { shiftService } from '../../services/shiftService'
+import type { Shift } from '../../services/scheduleService'
 
 export default function CookDashboard() {
   const [shifts, setShifts] = useState<Shift[]>([])
@@ -24,9 +14,10 @@ export default function CookDashboard() {
   const fetchShifts = useCallback(async () => {
     setLoading(true)
     try {
-      const params = tab === 'mine' ? { mine: 'true' } : { status: 'available' }
-      const res = await client.get('/me/shifts', { params })
-      setShifts(res.data)
+      const data = tab === 'mine'
+        ? await shiftService.listMine()
+        : await shiftService.listAvailable()
+      setShifts(data)
     } catch (err) {
       console.error(err)
     } finally {

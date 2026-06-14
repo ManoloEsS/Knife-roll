@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import client from '../api/client'
+import { authService } from '../services/authService'
 import { LoginSchema } from '../lib/validation'
 import { useForm } from '../lib/useForm'
 
@@ -15,11 +15,10 @@ export default function LoginPage() {
   const { fieldError, submitting, handleSubmit } = useForm(LoginSchema, async () => {
     setApiError('')
     try {
-      const res = await client.post('/auth/login', { email, password })
-      const { token, user: userData } = res.data
-      localStorage.setItem('token', token)
-      localStorage.setItem('user', JSON.stringify(userData))
-      navigate(userData.admin ? '/admin' : '/cook', { replace: true })
+      const res = await authService.login(email, password)
+      localStorage.setItem('token', res.token)
+      localStorage.setItem('user', JSON.stringify(res.user))
+      navigate(res.user.admin ? '/admin' : '/cook', { replace: true })
       window.location.reload()
     } catch {
       setApiError('Invalid email or password')

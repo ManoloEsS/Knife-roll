@@ -1,17 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
-import client from '../../api/client'
 import Layout from '../../components/Layout'
 import { SkeletonTable } from '../../components/Skeleton'
 import ErrorBoundary from '../../components/ErrorBoundary'
 import { CreateScheduleSchema } from '../../lib/validation'
 import { useForm } from '../../lib/useForm'
-
-interface Schedule {
-  id: number
-  startDate: string
-  endDate: string
-  createdBy: number
-}
+import { scheduleService, type Schedule } from '../../services/scheduleService'
 
 function AdminDashboardInner() {
   const [schedules, setSchedules] = useState<Schedule[]>([])
@@ -22,8 +15,8 @@ function AdminDashboardInner() {
   const fetchSchedules = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await client.get('/schedules')
-      setSchedules(res.data)
+      const data = await scheduleService.list()
+      setSchedules(data)
     } catch (err) {
       console.error(err)
     } finally {
@@ -35,7 +28,7 @@ function AdminDashboardInner() {
 
   const { fieldError, submitting, handleSubmit } = useForm(CreateScheduleSchema, async () => {
     const user = JSON.parse(localStorage.getItem('user') || '{}')
-    await client.post('/schedules', { startDate, endDate, createdBy: user.id })
+    await scheduleService.create({ startDate, endDate, createdBy: user.id })
     setStartDate('')
     setEndDate('')
     fetchSchedules()
@@ -49,7 +42,7 @@ function AdminDashboardInner() {
   const handleDelete = async (id: number) => {
     if (!confirm('Delete this schedule?')) return
     try {
-      await client.delete(`/schedules/${id}?confirm=true`)
+      await scheduleService.remove(id, true)
       fetchSchedules()
     } catch { /* 409 */ }
   }
